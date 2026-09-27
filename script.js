@@ -1,102 +1,92 @@
-/* ==========================================================================
-   VOBEL - Interactive Scripts
-   ========================================================================== */
-
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Header scroll state
-    const header = document.querySelector('.header');
-    const updateHeader = () => {
-        if (window.scrollY > 20) {
-            header.classList.add('scrolled');
-        } else {
-            header.classList.remove('scrolled');
-        }
+    const header = document.getElementById('header');
+    const hero = document.querySelector('.hero');
+    const toggle = document.getElementById('menu-toggle');
+    const nav = document.getElementById('nav');
+
+    const syncHeader = () => {
+        if (!header || !hero) return;
+        const pastHero = window.scrollY > hero.offsetHeight - 80;
+        header.classList.toggle('is-solid', pastHero || header.classList.contains('is-open'));
     };
-    window.addEventListener('scroll', updateHeader, { passive: true });
-    updateHeader();
 
-    // 2. Mobile Menu Toggle
-    const mobileToggle = document.querySelector('.mobile-toggle');
-    const nav = document.querySelector('.header__nav');
-    const navLinks = document.querySelectorAll('.nav__link');
+    window.addEventListener('scroll', syncHeader, { passive: true });
+    syncHeader();
 
-    if (mobileToggle && nav) {
-        mobileToggle.addEventListener('click', () => {
-            const isOpen = nav.classList.toggle('open');
-            mobileToggle.setAttribute('aria-expanded', isOpen);
-            const icon = mobileToggle.querySelector('i');
-            if (icon) {
-                if (isOpen) {
-                    icon.classList.remove('fa-bars');
-                    icon.classList.add('fa-xmark');
-                } else {
-                    icon.classList.remove('fa-xmark');
-                    icon.classList.add('fa-bars');
-                }
-            }
+    const closeMenu = () => {
+        if (!header || !toggle) return;
+        header.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.setAttribute('aria-label', 'Abrir menu');
+        document.body.classList.remove('nav-lock');
+        syncHeader();
+    };
+
+    if (toggle && nav && header) {
+        toggle.addEventListener('click', () => {
+            const open = !header.classList.contains('is-open');
+            header.classList.toggle('is-open', open);
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+            document.body.classList.toggle('nav-lock', open);
+            syncHeader();
         });
 
-        // Close menu on link click
-        navLinks.forEach(link => {
-            link.addEventListener('click', () => {
-                if (nav.classList.contains('open')) {
-                    nav.classList.remove('open');
-                    const icon = mobileToggle.querySelector('i');
-                    if (icon) {
-                        icon.classList.remove('fa-xmark');
-                        icon.classList.add('fa-bars');
-                    }
-                }
-            });
+        nav.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', closeMenu);
         });
     }
 
-    // 3. Active Nav Link on Scroll
-    const sections = document.querySelectorAll('section[id]');
-    const onScrollSpy = () => {
-        const scrollY = window.pageYOffset + 120;
-        sections.forEach(current => {
-            const sectionHeight = current.offsetHeight;
-            const sectionTop = current.offsetTop - 50;
-            const sectionId = current.getAttribute('id');
-            const correspondingLink = document.querySelector(`.nav__link[href*="${sectionId}"]`);
-            if (correspondingLink) {
-                if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
-                    correspondingLink.classList.add('active');
-                } else {
-                    correspondingLink.classList.remove('active');
-                }
-            }
+    const tabs = Array.from(document.querySelectorAll('.case-tab'));
+    const panels = Array.from(document.querySelectorAll('.stage'));
+
+    const activate = (id) => {
+        tabs.forEach((tab) => {
+            const selected = tab.dataset.target === id;
+            tab.classList.toggle('is-active', selected);
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+        });
+        panels.forEach((panel) => {
+            const selected = panel.dataset.panel === id;
+            panel.classList.toggle('is-active', selected);
+            panel.hidden = !selected;
         });
     };
-    window.addEventListener('scroll', onScrollSpy, { passive: true });
 
-    // 4. Contact Form Submission Feedback
-    const contactForm = document.getElementById('contact-form');
-    const formAlert = document.getElementById('form-alert');
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => activate(tab.dataset.target));
+        tab.addEventListener('keydown', (event) => {
+            const next = event.key === 'ArrowDown' || event.key === 'ArrowRight';
+            const prev = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
+            if (!next && !prev) return;
+            event.preventDefault();
+            const target = tabs[(index + (next ? 1 : -1) + tabs.length) % tabs.length];
+            target.focus();
+            activate(target.dataset.target);
+        });
+    });
 
-    if (contactForm && formAlert) {
-        contactForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            const submitBtn = contactForm.querySelector('button[type="submit"]');
-            const originalBtnText = submitBtn.innerHTML;
-            
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Enviando...';
+    const form = document.getElementById('contact-form');
+    const alertBox = document.getElementById('form-alert');
 
-            // Simulate quick transmission
-            setTimeout(() => {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = originalBtnText;
-                
-                formAlert.style.display = 'flex';
-                contactForm.reset();
+    if (form && alertBox) {
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const button = form.querySelector('button[type="submit"]');
+            const original = button.textContent;
+            button.disabled = true;
+            button.textContent = 'Enviando...';
 
-                setTimeout(() => {
-                    formAlert.style.display = 'none';
+            window.setTimeout(() => {
+                button.disabled = false;
+                button.textContent = original;
+                alertBox.style.display = 'block';
+                form.reset();
+                window.setTimeout(() => {
+                    alertBox.style.display = 'none';
                 }, 7000);
-            }, 800);
+            }, 700);
         });
     }
 });
