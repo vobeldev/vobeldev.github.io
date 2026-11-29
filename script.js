@@ -3,6 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const hero = document.querySelector('.hero');
     const toggle = document.getElementById('menu-toggle');
     const nav = document.getElementById('nav');
+    const mobile = window.matchMedia('(max-width: 980px)');
+    header.classList.add('has-menu');
 
     const syncHeader = () => {
         if (!header || !hero) return;
@@ -37,56 +39,31 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const tabs = Array.from(document.querySelectorAll('.case-tab'));
-    const panels = Array.from(document.querySelectorAll('.stage'));
-
-    const activate = (id) => {
-        tabs.forEach((tab) => {
-            const selected = tab.dataset.target === id;
-            tab.classList.toggle('is-active', selected);
-            tab.setAttribute('aria-selected', String(selected));
-            tab.tabIndex = selected ? 0 : -1;
-        });
-        panels.forEach((panel) => {
-            const selected = panel.dataset.panel === id;
-            panel.classList.toggle('is-active', selected);
-            panel.hidden = !selected;
-        });
-    };
-
-    tabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => activate(tab.dataset.target));
-        tab.addEventListener('keydown', (event) => {
-            const next = event.key === 'ArrowDown' || event.key === 'ArrowRight';
-            const prev = event.key === 'ArrowUp' || event.key === 'ArrowLeft';
-            if (!next && !prev) return;
-            event.preventDefault();
-            const target = tabs[(index + (next ? 1 : -1) + tabs.length) % tabs.length];
-            target.focus();
-            activate(target.dataset.target);
-        });
+    mobile.addEventListener('change', closeMenu);
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && header.classList.contains('is-open')) {
+            closeMenu();
+            toggle.focus();
+        }
     });
 
     const form = document.getElementById('contact-form');
-    const alertBox = document.getElementById('form-alert');
-
-    if (form && alertBox) {
-        form.addEventListener('submit', (event) => {
-            event.preventDefault();
-            const button = form.querySelector('button[type="submit"]');
-            const original = button.textContent;
-            button.disabled = true;
-            button.textContent = 'Enviando...';
-
-            window.setTimeout(() => {
-                button.disabled = false;
-                button.textContent = original;
-                alertBox.style.display = 'block';
-                form.reset();
-                window.setTimeout(() => {
-                    alertBox.style.display = 'none';
-                }, 7000);
-            }, 700);
-        });
-    }
+    const whatsapp = document.getElementById('contact-whatsapp');
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        const message = [
+            'Olá! Gostaria de conversar com a Vobel sobre um projeto.',
+            '',
+            `Nome ou empresa: ${fields.get('name').trim()}`,
+            `E-mail: ${fields.get('email').trim()}`,
+            `Telefone: ${fields.get('phone').trim()}`,
+            '',
+            fields.get('message').trim(),
+        ].join('\n');
+        const url = new URL(whatsapp.href);
+        url.searchParams.set('text', message);
+        window.location.assign(url.href);
+    });
+    form.hidden = false;
 });
